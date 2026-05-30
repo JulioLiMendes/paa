@@ -25,12 +25,19 @@ int maior(int a, int b) {           /* renomeado para evitar conflito com macro 
     return (a > b) ? a : b;
 }
 
-/* Memoria de trabalho do processo em KB (Windows WorkingSet) */
-long memoria_kb() {
-    PROCESS_MEMORY_COUNTERS pmc;
-    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)))
-        return (long)(pmc.WorkingSetSize / 1024);
-    return -1;
+/* Retorna memoria teorica alocada pelo algoritmo em KB */
+long memoria_algoritmo_kb(int n, int versao) {
+    /* versao 0 = recursiva: pilha de profundidade n * tamanho do frame */
+    /* versao 1 = memoizacao: vetor memo[n+1]                           */
+    /* versao 2 = tabulacao:  vetor r[n+1] + cortes[n+1]               */
+    long bytes;
+    switch(versao) {
+        case 0: bytes = (long)n * 8 * sizeof(int);       break; /* pilha estimada */
+        case 1: bytes = (long)(n + 1) * sizeof(int);     break; /* memo[]         */
+        case 2: bytes = (long)(n + 1) * 2 * sizeof(int); break; /* r[] + cortes[] */
+        default: bytes = 0;
+    }
+    return (bytes + 1023) / 1024; /* converte para KB, arredonda para cima */
 }
 
 /* Tempo em segundos com alta resolucao (QueryPerformanceCounter) */
@@ -183,7 +190,6 @@ void imprimir_decomposicao(int *p, int n) {
 ─────────────────────────────────────────────── */
 void benchmark(int *p, int n, int executar_recursiva) {
     double t_ini, t_fim;
-    long   mem_antes, mem_depois;
     int    resultado;
 
     printf("+-------------------------------------------------+\n");
@@ -193,48 +199,42 @@ void benchmark(int *p, int n, int executar_recursiva) {
     /* Recursiva */
     if (executar_recursiva) {
         chamadas_recursivas = 0;
-        mem_antes  = memoria_kb();
         t_ini      = tempo_atual();
         resultado  = corte_recursivo(p, n);
         t_fim      = tempo_atual();
-        mem_depois = memoria_kb();
 
         printf("[RECURSIVA]\n");
         printf("  Lucro maximo    : %d\n",    resultado);
         printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
-        printf("  Memoria (KB)    : %ld KB  (delta: %+ld KB)\n",
-               mem_depois, mem_depois - mem_antes);
+        printf("  Memoria (KB)    : %ld KB  (pilha estimada)\n",
+               memoria_algoritmo_kb(n, 0));
         printf("  Chamadas recur. : %ld\n",   chamadas_recursivas);
     } else {
-        printf("[RECURSIVA] Pulada — complexidade O(2^%d) e inviavel\n", n);
+        printf("[RECURSIVA] Pulada - complexidade O(2^%d) e inviavel\n", n);
         printf("  Chamadas estimadas: 2^%d >> limite pratico\n", n);
     }
 
     /* PD Memoizacao */
-    mem_antes  = memoria_kb();
     t_ini      = tempo_atual();
     resultado  = corte_memoizacao(p, n);
     t_fim      = tempo_atual();
-    mem_depois = memoria_kb();
 
     printf("[PD - MEMOIZACAO (top-down)]\n");
     printf("  Lucro maximo    : %d\n",    resultado);
     printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
-    printf("  Memoria (KB)    : %ld KB  (delta: %+ld KB)\n",
-           mem_depois, mem_depois - mem_antes);
+    printf("  Memoria (KB)    : %ld KB  (vetor memo[])\n",
+           memoria_algoritmo_kb(n, 1));
 
     /* PD Bottom-Up */
-    mem_antes  = memoria_kb();
     t_ini      = tempo_atual();
     resultado  = corte_pd(p, n, NULL);
     t_fim      = tempo_atual();
-    mem_depois = memoria_kb();
 
     printf("[PD - TABULACAO (bottom-up)]\n");
     printf("  Lucro maximo    : %d\n",    resultado);
     printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
-    printf("  Memoria (KB)    : %ld KB  (delta: %+ld KB)\n",
-           mem_depois, mem_depois - mem_antes);
+    printf("  Memoria (KB)    : %ld KB  (vetores r[] + cortes[])\n",
+           memoria_algoritmo_kb(n, 2));
     imprimir_decomposicao(p, n);
 
     printf("\n");
@@ -273,15 +273,23 @@ int main(void) {
     for (i = 1; i <= MAX_BASE; i++) printf("%4d", p[i]);
     printf("\n  (para i > 10: p[i] = 3*i)\n\n");
 
-    /* Cenario 1: n = 50 e n = 80 */
-    printf("=== CENARIO 1 --- n = 50  e  n = 80 ===\n\n");
-    { int c1[] = {50, 80};
-      for (k = 0; k < 2; k++) benchmark(p, c1[k], 0); }
+/* Cenario 0: n = 15 e n = 20 */
+    printf("=== CENARIO 0 --- n = 15  e  n = 20 ===\n\n");
+    { int c0[] = {15, 20};
+      for (k = 0; k < 2; k++) benchmark(p, c0[k], 1); 
+    }
 
-    /* Cenario 2: n = 60 e n = 90 */
-    printf("=== CENARIO 2 --- n = 60  e  n = 90 ===\n\n");
-    { int c2[] = {60, 90};
-      for (k = 0; k < 2; k++) benchmark(p, c2[k], 0); }
+    /* Cenario 1: n = 22 e n = 25 */
+    printf("=== CENARIO 1 --- n = 22  e  n = 25 ===\n\n");
+    { int c1[] = {22, 25};
+      for (k = 0; k < 2; k++) benchmark(p, c1[k], 1); 
+    }
+
+    /* Cenario 2: n = 27 e n = 30 */
+    printf("=== CENARIO 2 --- n = 27  e  n = 30 ===\n\n");
+    { int c2[] = {27, 30};
+      for (k = 0; k < 2; k++) benchmark(p, c2[k], 1); 
+    }
 
     free(p);
     return 0;

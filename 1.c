@@ -205,7 +205,7 @@ void benchmark(int *p, int n, int executar_recursiva) {
 
         printf("[RECURSIVA]\n");
         printf("  Lucro maximo    : %d\n",    resultado);
-        printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
+        printf("  Tempo           : %.5f ms\n", (t_fim - t_ini) * 1000);
         printf("  Memoria (KB)    : %ld KB  (pilha estimada)\n",
                memoria_algoritmo_kb(n, 0));
         printf("  Chamadas recur. : %ld\n",   chamadas_recursivas);
@@ -221,7 +221,7 @@ void benchmark(int *p, int n, int executar_recursiva) {
 
     printf("[PD - MEMOIZACAO (top-down)]\n");
     printf("  Lucro maximo    : %d\n",    resultado);
-    printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
+    printf("  Tempo           : %.5f ms\n", (t_fim - t_ini) * 1000);
     printf("  Memoria (KB)    : %ld KB  (vetor memo[])\n",
            memoria_algoritmo_kb(n, 1));
 
@@ -232,7 +232,7 @@ void benchmark(int *p, int n, int executar_recursiva) {
 
     printf("[PD - TABULACAO (bottom-up)]\n");
     printf("  Lucro maximo    : %d\n",    resultado);
-    printf("  Tempo           : %.2f ms\n", (t_fim - t_ini) * 1000);
+    printf("  Tempo           : %.5f ms\n", (t_fim - t_ini) * 1000);
     printf("  Memoria (KB)    : %ld KB  (vetores r[] + cortes[])\n",
            memoria_algoritmo_kb(n, 2));
     imprimir_decomposicao(p, n);
